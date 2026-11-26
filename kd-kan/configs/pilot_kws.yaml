@@ -1,0 +1,10 @@
+# Pilot for the 31 Dec milestone: one task, one size, four arms, 3 seeds
+task: kws
+teacher: {name: dscnn_s, ckpt: data/teachers/dscnn_s.pt, soft_targets: data/soft/kws_T4.npz}
+students:
+  kan: {width: [64, 32], grid: 5, spline_order: 3}
+  mlp: {width: [128, 64]}        # tune width so params match the KAN within 5 percent
+kd: {T: 4.0, alpha: 0.9}
+train: {epochs: 30, lr: 0.001, batch: 256}
+seeds: [0, 1, 2]
+quant_bits: [8, 6, 4, 3]
