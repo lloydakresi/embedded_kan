@@ -1,5 +1,3 @@
 torch
-torchaudio
-pyyaml
-optuna
 numpy
+efficient-kan @ git+https://github.com/Blealtan/efficient-kan.git
