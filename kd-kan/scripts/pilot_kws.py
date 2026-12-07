@@ -198,12 +198,14 @@ def summarize(rows, T):
         ks = kdv.std(ddof=1) if len(kdv) > 1 else 0.0
         gain, sd = kdv.mean() - cev.mean(), max(cs, ks)
         gains[fam] = gain
-        passed = gain > sd
+        enough = len(cev) > 1 and len(kdv) > 1
+        passed = enough and gain > sd
         go |= passed
         per_seed = {s: kd[s] - ce[s] for s in sorted(ce) if s in kd}
         gains[fam + "_seeds"] = per_seed
         lines.append(f"{fam.upper():3s}  CE {cev.mean()*100:6.2f} +/- {cs*100:.2f}   KD {kdv.mean()*100:6.2f} +/- {ks*100:.2f}   "
-                     f"gain {gain*100:+.2f} pts vs seed sd {sd*100:.2f}  -> {'passes' if passed else 'flat'}")
+                     f"gain {gain*100:+.2f} pts vs seed sd {sd*100:.2f}  -> " +
+                     ("passes" if passed else "flat" if enough else "n/a (rule needs 2+ seeds)"))
         lines.append("     per seed gain (KD minus CE, same seed): " +
                      ", ".join(f"s{s} {g*100:+.2f}" for s, g in per_seed.items()))
     if "mlp" in gains and "kan" in gains:
@@ -214,7 +216,10 @@ def summarize(rows, T):
         lines.append(f"KAN gain minus MLP gain: {d*100:+.2f} pts ({'KAN gains more' if d > 0 else 'MLP gains more'})")
         lines.append("     per seed: " + ", ".join(f"s{s} {v*100:+.2f}" for s, v in zip(common, ds)) +
                      ("   (same sign on every seed)" if consistent else "   (sign flips across seeds: word RQ1 as no clear difference)"))
-    if go:
+    n_seeds = len({r["seed"] for r in rows})
+    if n_seeds < 2:
+        lines.append(f"VERDICT: none. Only {n_seeds} seed; the go or no go rule needs the full seed set.")
+    elif go:
         lines.append(f"VERDICT (T={T:g}): GO. Use the sign above for the RQ1 wording.")
     elif T != 2:
         lines.append(f"VERDICT (T={T:g}): NO GO. Rerun once with --T 2 --kd_only --ce_from <this dir> --out <new dir>.")
